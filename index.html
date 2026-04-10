@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Violation AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:       #0e0e10;
+            --surface:  #141416;
+            --raised:   #1a1a1e;
+            --line:     #242428;
+            --line-hi:  #333338;
+            --red:      #c8102e;
+            --red-soft: rgba(200,16,46,0.10);
+            --red-glow: rgba(200,16,46,0.30);
+            --teal:     #00b896;
+            --teal-soft:rgba(0,184,150,0.08);
+            --gold:     #c9922a;
+            --gold-soft:rgba(201,146,42,0.10);
+            --t1:       #eeeef2;
+            --t2:       #7a7a8c;
+            --t3:       #44444e;
+            --sidebar:  240px;
+            --r:        8px;
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        html, body { height:100%; overflow:hidden; }
+
+        body {
+            font-family: 'DM Mono', monospace;
+            background: var(--bg);
+            color: var(--t1);
+            display: flex;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: var(--sidebar);
+            background: var(--surface);
+            border-right: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-top {
+            padding: 22px 18px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .wordmark {
+            font-family: 'DM Serif Display', serif;
+            font-size: 17px;
+            letter-spacing: 0.02em;
+            color: var(--t1);
+            line-height: 1;
+        }
+
+        .wordmark em { font-style: italic; color: var(--red); }
+
+        .wordmark-sub {
+            margin-top: 5px;
+            font-size: 9px;
+            color: var(--t3);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .new-btn {
+            display: block;
+            width: 100%;
+            margin-top: 14px;
+            padding: 9px 0;
+            background: transparent;
+            border: 1px solid var(--line-hi);
+            border-radius: var(--r);
+            color: var(--t2);
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color .2s, color .2s;
+        }
+
+        .new-btn:hover { border-color: var(--red); color: var(--red); }
+
+        .sidebar-section { padding: 16px 18px 8px; }
+
+        .sec-label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--t3);
+            margin-bottom: 8px;
+        }
+
+        .hist-item {
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--t2);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background .15s, color .15s;
+            border-left: 2px solid transparent;
+        }
+
+        .hist-item:hover { background: var(--raised); color: var(--t1); }
+
+        .hist-item.active {
+            background: var(--red-soft);
+            color: var(--red);
+            border-left-color: var(--red);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--line);
+            padding: 16px 18px;
+        }
+
+        .cfg-label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--t3);
+            margin-bottom: 8px;
+        }
+
+        .cfg-row { display: flex; gap: 6px; }
+
+        .cfg-input {
+            flex: 1;
+            min-width: 0;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 7px 9px;
+            color: var(--teal);
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .cfg-input::placeholder { color: var(--t3); }
+        .cfg-input:focus { border-color: var(--red); }
+
+        .cfg-save {
+            background: var(--raised);
+            border: 1px solid var(--line-hi);
+            border-radius: 6px;
+            padding: 7px 10px;
+            color: var(--t2);
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            cursor: pointer;
+            transition: color .2s, border-color .2s;
+            white-space: nowrap;
+        }
+
+        .cfg-save:hover { color: var(--red); border-color: var(--red); }
+
+        .conn-row {
+            margin-top: 9px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 10px;
+        }
+
+        .conn-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--t3);
+            flex-shrink: 0;
+            transition: background .3s, box-shadow .3s;
+        }
+
+        .conn-dot.online  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+        .conn-dot.offline { background: var(--red); }
+        .conn-txt         { color: var(--t3); }
+        .conn-txt.online  { color: #22c55e; }
+
+        /* ── MAIN ── */
+        .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            height: 52px;
+            border-bottom: 1px solid var(--line);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .mode-group {
+            display: flex;
+            gap: 2px;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: var(--r);
+            padding: 3px;
+        }
+
+        .mode-btn {
+            padding: 5px 14px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--t2);
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+        .mode-btn:hover { color: var(--t1); }
+        .mode-btn.active { background: var(--red); color: #fff; }
+
+        .header-right { display:flex; align-items:center; gap:10px; }
+
+        .model-tag {
+            font-size: 10px;
+            color: var(--t3);
+            letter-spacing: 0.8px;
+            padding: 5px 11px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+        }
+
+        .model-tag b { color: var(--teal); font-weight: 400; }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 5px 12px;
+            color: var(--t3);
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: border-color .2s, color .2s;
+        }
+
+        .clear-btn:hover { border-color: var(--red); color: var(--red); }
+
+        /* ── MESSAGES ── */
+        .msgs {
+            flex:1;
+            overflow-y: auto;
+            padding: 32px 0;
+            scroll-behavior: smooth;
+        }
+
+        .msgs::-webkit-scrollbar { width: 3px; }
+        .msgs::-webkit-scrollbar-track { background: transparent; }
+        .msgs::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+        .mrow {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 0 28px;
+            animation: rise .25s ease forwards;
+        }
+
+        @keyframes rise {
+            from { opacity:0; transform:translateY(6px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        .mrow + .mrow { margin-top: 22px; }
+
+        .mrow.user { display:flex; justify-content:flex-end; }
+
+        .ubub {
+            background: var(--red);
+            color: #fff;
+            padding: 11px 16px;
+            border-radius: 12px 12px 2px 12px;
+            max-width: 70%;
+            font-size: 13.5px;
+            line-height: 1.65;
+            font-weight: 300;
+        }
+
+        .mrow.ai { display:flex; gap:14px; align-items:flex-start; }
+
+        .ai-mark {
+            width: 28px; height: 28px;
+            border: 1px solid var(--red);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+            font-family: 'DM Serif Display', serif;
+            font-size: 13px;
+            color: var(--red);
+        }
+
+        .ai-body { flex:1; min-width:0; }
+
+        .ai-lbl {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--red);
+            margin-bottom: 9px;
+        }
+
+        .abub {
+            background: var(--raised);
+            border: 1px solid var(--line);
+            border-radius: 2px 12px 12px 12px;
+            padding: 14px 18px;
+            font-size: 13.5px;
+            line-height: 1.72;
+            color: var(--t1);
+            font-weight: 300;
+        }
+
+        .think-block {
+            border: 1px solid rgba(201,146,42,.2);
+            border-left: 2px solid var(--gold);
+            border-radius: 6px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .think-head {
+            padding: 9px 14px;
+            background: var(--gold-soft);
+            display: flex; align-items: center;
+            cursor: pointer; user-select: none; gap: 8px;
+        }
+
+        .think-head-txt {
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--gold);
+            flex: 1;
+        }
+
+        .think-chev {
+            font-size: 9px;
+            color: var(--gold);
+            transition: transform .2s;
+            font-style: normal;
+        }
+
+        .think-chev.open { transform: rotate(180deg); }
+
+        .think-body {
+            padding: 12px 14px;
+            font-size: 12px;
+            color: var(--t2);
+            line-height: 1.75;
+            white-space: pre-wrap;
+            border-top: 1px solid rgba(201,146,42,.15);
+        }
+
+        .ans-sep {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--teal);
+            margin-bottom: 10px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .ans-sep::after {
+            content:'';
+            flex:1;
+            height:1px;
+            background: rgba(0,184,150,.2);
+            max-width: 60px;
+        }
+
+        .sys-row {
+            max-width: 720px;
+            margin: 6px auto;
+            padding: 0 28px;
+            display:flex; justify-content:center;
+        }
+
+        .sys-pill {
+            font-size: 10px;
+            color: var(--t3);
+            padding: 4px 12px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+        }
+
+        .tdots { display:flex; gap:5px; padding:2px 0; }
+
+        .tdots i {
+            width:6px; height:6px; border-radius:50%;
+            background: var(--red);
+            animation: blink 1.2s infinite;
+            font-style: normal;
+        }
+
+        .tdots i:nth-child(2) { animation-delay:.15s; }
+        .tdots i:nth-child(3) { animation-delay:.3s; }
+
+        @keyframes blink {
+            0%,60%,100%{ opacity:.25; transform:scale(.8); }
+            30%{ opacity:1; transform:scale(1); }
+        }
+
+        /* Welcome */
+        .welcome {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 56px 28px 0;
+            transition: opacity .2s;
+        }
+
+        .wlc-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 34px;
+            line-height: 1.15;
+            margin-bottom: 12px;
+        }
+
+        .wlc-title em { font-style: italic; color: var(--red); }
+
+        .wlc-desc {
+            font-size: 12px;
+            color: var(--t2);
+            line-height: 1.75;
+            margin-bottom: 30px;
+        }
+
+        .wlc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .wlc-card {
+            border: 1px solid var(--line);
+            border-radius: var(--r);
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color .2s, background .2s;
+        }
+
+        .wlc-card:hover { border-color: var(--red); background: var(--red-soft); }
+
+        .wc-t {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--t1);
+            margin-bottom: 4px;
+        }
+
+        .wc-d { font-size: 11px; color: var(--t3); line-height: 1.5; }
+
+        /* Input */
+        .input-wrap {
+            padding: 14px 28px 20px;
+            border-top: 1px solid var(--line);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .input-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .input-field {
+            width: 100%;
+            background: var(--raised);
+            border: 1px solid var(--line-hi);
+            border-radius: 10px;
+            padding: 13px 52px 13px 16px;
+            color: var(--t1);
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            font-weight: 300;
+            line-height: 1.5;
+            outline: none;
+            resize: none;
+            min-height: 50px;
+            max-height: 140px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .input-field::placeholder { color: var(--t3); }
+
+        .input-field:focus {
+            border-color: var(--red);
+            box-shadow: 0 0 0 3px var(--red-soft);
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 9px; bottom: 9px;
+            width: 32px; height: 32px;
+            background: var(--red);
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background .2s, box-shadow .2s;
+        }
+
+        .send-btn:hover { background: #e01530; box-shadow: 0 2px 10px var(--red-glow); }
+        .send-btn:disabled { background: var(--line-hi); cursor: not-allowed; box-shadow: none; }
+
+        .arrow {
+            width: 13px; height: 13px;
+            border-right: 2px solid #fff;
+            border-top: 2px solid #fff;
+            transform: rotate(-45deg) translate(-1px, 1px);
+        }
+
+        .input-meta {
+            max-width: 720px;
+            margin: 7px auto 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .meta-hint { font-size: 10px; color: var(--t3); }
+
+        .meta-proc {
+            font-size: 10px;
+            color: var(--t3);
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        .proc-dot {
+            width: 5px; height: 5px;
+            border-radius: 50%;
+            background: var(--red);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%,100%{ opacity:1; transform:scale(1); }
+            50%{ opacity:.3; transform:scale(.7); }
+        }
+
+        @media (max-width: 640px) {
+            .sidebar { display: none; }
+            .header, .input-wrap { padding-left: 16px; padding-right: 16px; }
+            .mrow, .sys-row { padding-left: 16px; padding-right: 16px; }
+            .welcome { padding-left: 16px; padding-right: 16px; padding-top: 36px; }
+            .wlc-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-top">
+        <div class="wordmark"><em>Violation</em> AI</div>
+        <div class="wordmark-sub">DeepThink R1 System</div>
+        <button class="new-btn" onclick="newChat()">+ New Conversation</button>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sec-label">History</div>
+        <div class="hist-item active">Current session</div>
+        <div class="hist-item">Previous session</div>
+        <div class="hist-item">Older session</div>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="cfg-label">Backend</div>
+        <div class="cfg-row">
+            <input class="cfg-input" id="backendUrl" type="text" placeholder="https://xxx.ngrok.io">
+            <button class="cfg-save" onclick="saveUrl()">Save</button>
+        </div>
+        <div class="conn-row">
+            <div class="conn-dot offline" id="connDot"></div>
+            <span class="conn-txt" id="connTxt">Offline</span>
+        </div>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="header">
+        <div class="mode-group">
+            <button class="mode-btn" data-mode="normal">Normal</button>
+            <button class="mode-btn active" data-mode="r1">R1 Thinking</button>
+        </div>
+        <div class="header-right">
+            <div class="model-tag"><b id="modelName">—</b>&nbsp; Local Model</div>
+            <button class="clear-btn" onclick="clearChat()">Clear</button>
+        </div>
+    </header>
+
+    <div class="msgs" id="messages">
+        <div id="welcome" class="welcome">
+            <div class="wlc-title">Good to<br>see you.<br><em>Ask</em> anything.</div>
+            <p class="wlc-desc">Violation AI terhubung ke model lokal di Termux.<br>Set backend URL, lalu mulai percakapan.</p>
+            <div class="wlc-grid">
+                <div class="wlc-card" onclick="fillInput('Jelaskan cara kerja neural network secara mendalam')">
+                    <div class="wc-t">Deep Analysis</div>
+                    <div class="wc-d">Analisis mendalam dengan R1 thinking process</div>
+                </div>
+                <div class="wlc-card" onclick="fillInput('Tulis kode Python untuk web scraping')">
+                    <div class="wc-t">Code Generation</div>
+                    <div class="wc-d">Generate dan jelaskan kode step-by-step</div>
+                </div>
+                <div class="wlc-card" onclick="fillInput('Apa perbedaan DeepSeek R1 dan GPT-4?')">
+                    <div class="wc-t">AI Comparison</div>
+                    <div class="wc-d">Bandingkan model dan teknologi AI terkini</div>
+                </div>
+                <div class="wlc-card" onclick="fillInput('Bantu debug kode JavaScript berikut ini')">
+                    <div class="wc-t">Debug & Fix</div>
+                    <div class="wc-d">Identifikasi dan perbaiki bug dengan cepat</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-wrap">
+        <div class="input-inner">
+            <textarea
+                class="input-field"
+                id="msgInput"
+                placeholder="Ketik pesan..."
+                rows="1"
+                onkeydown="handleKey(event)"
+                oninput="autoResize(this)"
+            ></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+                <div class="arrow"></div>
+            </button>
+        </div>
+        <div class="input-meta">
+            <span class="meta-hint">Enter kirim &middot; Shift+Enter baris baru</span>
+            <span class="meta-proc" id="procLabel">Ready</span>
+        </div>
+    </div>
+</main>
+
+<script>
+    let sid  = localStorage.getItem('sid') || Math.random().toString(36).slice(2,10);
+    localStorage.setItem('sid', sid);
+    let mode = localStorage.getItem('aiMode') || 'r1';
+    let hasMsg = false;
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) btn.classList.add('active');
+        else btn.classList.remove('active');
+        btn.onclick = () => {
+            mode = btn.dataset.mode;
+            localStorage.setItem('aiMode', mode);
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            sys('Mode: ' + (mode === 'r1' ? 'R1 Thinking' : 'Normal'));
+        };
+    });
+
+    const saved = localStorage.getItem('backendUrl');
+    if (saved) { document.getElementById('backendUrl').value = saved; checkConn(); }
+
+    function saveUrl() { localStorage.setItem('backendUrl', document.getElementById('backendUrl').value); checkConn(); }
+
+    async function checkConn() {
+        const url = document.getElementById('backendUrl').value.trim();
+        const dot = document.getElementById('connDot');
+        const txt = document.getElementById('connTxt');
+        if (!url) { dot.className='conn-dot offline'; txt.className='conn-txt'; txt.textContent='No URL set'; return; }
+        txt.textContent = 'Connecting...';
+        try {
+            const r = await fetch(`${url}/models`);
+            if (r.ok) {
+                const d = await r.json();
+                const n = d.models?.[0] || 'DeepSeek 1.3B';
+                dot.className='conn-dot online'; txt.className='conn-txt online'; txt.textContent='Online';
+                document.getElementById('modelName').textContent = n;
+            } else throw 0;
+        } catch {
+            dot.className='conn-dot offline'; txt.className='conn-txt'; txt.textContent='Offline — check ngrok';
+        }
+    }
+
+    function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,140)+'px'; }
+
+    function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+
+    function fillInput(t) { const el=document.getElementById('msgInput'); el.value=t; el.focus(); autoResize(el); }
+
+    function hideWelcome() {
+        const w = document.getElementById('welcome');
+        if (w) { w.style.opacity='0'; setTimeout(()=>w.remove(),200); }
+        hasMsg = true;
+    }
+
+    function newChat() {
+        document.getElementById('messages').innerHTML = `<div id="welcome" class="welcome">
+            <div class="wlc-title">Good to<br>see you.<br><em>Ask</em> anything.</div>
+            <p class="wlc-desc">Violation AI terhubung ke model lokal di Termux.<br>Set backend URL, lalu mulai percakapan.</p>
+            <div class="wlc-grid">
+                <div class="wlc-card" onclick="fillInput('Jelaskan cara kerja neural network secara mendalam')"><div class="wc-t">Deep Analysis</div><div class="wc-d">Analisis mendalam dengan R1 thinking process</div></div>
+                <div class="wlc-card" onclick="fillInput('Tulis kode Python untuk web scraping')"><div class="wc-t">Code Generation</div><div class="wc-d">Generate dan jelaskan kode step-by-step</div></div>
+                <div class="wlc-card" onclick="fillInput('Apa perbedaan DeepSeek R1 dan GPT-4?')"><div class="wc-t">AI Comparison</div><div class="wc-d">Bandingkan model dan teknologi AI terkini</div></div>
+                <div class="wlc-card" onclick="fillInput('Bantu debug kode JavaScript berikut ini')"><div class="wc-t">Debug & Fix</div><div class="wc-d">Identifikasi dan perbaiki bug dengan cepat</div></div>
+            </div>
+        </div>`;
+        hasMsg = false;
+        sid = Math.random().toString(36).slice(2,10);
+    }
+
+    function sys(txt) {
+        if (!hasMsg) hideWelcome();
+        const w = document.getElementById('messages');
+        const r = document.createElement('div'); r.className='sys-row';
+        r.innerHTML=`<div class="sys-pill">${esc(txt)}</div>`;
+        w.appendChild(r); w.scrollTop=w.scrollHeight;
+    }
+
+    function addUser(txt) {
+        if (!hasMsg) hideWelcome();
+        const w = document.getElementById('messages');
+        const r = document.createElement('div'); r.className='mrow user';
+        r.innerHTML=`<div class="ubub">${esc(txt)}</div>`;
+        w.appendChild(r); w.scrollTop=w.scrollHeight;
+    }
+
+    function addTyping() {
+        if (!hasMsg) hideWelcome();
+        const w = document.getElementById('messages');
+        const id='ty-'+Date.now();
+        const r = document.createElement('div'); r.id=id; r.className='mrow ai';
+        r.innerHTML=`<div class="ai-mark">V</div><div class="ai-body"><div class="ai-lbl">Violation AI</div><div class="abub"><div class="tdots"><i></i><i></i><i></i></div></div></div>`;
+        w.appendChild(r); w.scrollTop=w.scrollHeight;
+        return id;
+    }
+
+    function rmTyping(id) { const e=document.getElementById(id); if(e) e.remove(); }
+
+    function addAI(txt) {
+        const w = document.getElementById('messages');
+        const r = document.createElement('div'); r.className='mrow ai';
+        r.innerHTML=`<div class="ai-mark">V</div><div class="ai-body"><div class="ai-lbl">Violation AI</div><div class="abub" style="white-space:pre-wrap;">${esc(txt)}</div></div>`;
+        w.appendChild(r); w.scrollTop=w.scrollHeight;
+    }
+
+    function addR1(thinking, answer) {
+        const w = document.getElementById('messages');
+        const tid='th-'+Date.now();
+        const r = document.createElement('div'); r.className='mrow ai';
+        r.innerHTML=`
+            <div class="ai-mark">V</div>
+            <div class="ai-body">
+                <div class="ai-lbl">Violation AI &mdash; R1</div>
+                <div class="abub">
+                    <div class="think-block">
+                        <div class="think-head" onclick="toggleThink('${tid}')">
+                            <span class="think-head-txt">Thinking Process</span>
+                            <em class="think-chev open" id="ch-${tid}">&#9650;</em>
+                        </div>
+                        <div class="think-body" id="${tid}">${esc(thinking)}</div>
+                    </div>
+                    <div class="ans-sep">Answer</div>
+                    <div style="white-space:pre-wrap;">${esc(answer)}</div>
+                </div>
+            </div>`;
+        w.appendChild(r); w.scrollTop=w.scrollHeight;
+    }
+
+    function toggleThink(id) {
+        const b=document.getElementById(id);
+        const c=document.getElementById('ch-'+id);
+        const hidden=b.style.display==='none';
+        b.style.display=hidden?'block':'none';
+        c.classList.toggle('open',hidden);
+        c.innerHTML=hidden?'&#9650;':'&#9660;';
+    }
+
+    function setProc(txt, active=false) {
+        document.getElementById('procLabel').innerHTML = active
+            ? `<span class="proc-dot"></span>${txt}`
+            : txt;
+    }
+
+    async function sendMsg() {
+        const inp = document.getElementById('msgInput');
+        const msg = inp.value.trim();
+        if (!msg) return;
+        const url = document.getElementById('backendUrl').value.trim();
+        if (!url) { sys('Set backend URL di sidebar terlebih dahulu.'); return; }
+
+        addUser(msg);
+        inp.value=''; inp.style.height='auto';
+
+        const tid = addTyping();
+        document.getElementById('sendBtn').disabled=true;
+        setProc(mode==='r1'?'Deep thinking...':'Processing...', true);
+
+        try {
+            let prompt = msg;
+            if (mode==='r1') {
+                prompt=`[THINKING MODE ACTIVE]\nPertanyaan: ${msg}\n\nSebelum menjawab, kamu HARUS:\n1. Analisis pertanyaan dengan detail\n2. Pikirkan berbagai kemungkinan\n3. Evaluasi pro dan kontra\n4. Baru berikan jawaban final\n\nFormat jawaban:\n[THINKING]\n(proses berpikir, minimal 3-4 kalimat)\n[/THINKING]\n[ANSWER]\n(jawaban final)\n[/ANSWER]`;
+            }
+            const res = await fetch(`${url}/chat`, {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({ message:prompt, session_id:sid+'_'+mode })
+            });
+            rmTyping(tid);
+            if (res.ok) {
+                const d = await res.json();
+                const rep = d.response;
+                if (mode==='r1') {
+                    const tm=rep.match(/\[THINKING\]([\s\S]*?)\[\/THINKING\]/);
+                    const am=rep.match(/\[ANSWER\]([\s\S]*?)\[\/ANSWER\]/);
+                    if (tm && am) addR1(tm[1].trim(), am[1].trim());
+                    else addAI(rep);
+                } else addAI(rep);
+                setProc('Ready');
+            } else { addAI('Error: '+res.statusText); setProc('Error'); }
+        } catch {
+            rmTyping(tid);
+            addAI('Tidak dapat terhubung ke backend.\nPastikan Termux dan ngrok aktif.');
+            setProc('Offline');
+        }
+        document.getElementById('sendBtn').disabled=false;
+    }
+
+    async function clearChat() {
+        const url=document.getElementById('backendUrl').value.trim();
+        if (url) {
+            try {
+                await Promise.all(['normal','r1'].map(m=>
+                    fetch(`${url}/clear`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sid+'_'+m})})
+                ));
+            } catch {}
+        }
+        newChat();
+    }
+
+    function esc(t) { const d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+
+    setInterval(checkConn, 30000);
+</script>
+</body>
+</html>
